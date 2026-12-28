@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search the library · Open Seforim</title>
+<meta name="description" content="Search all the works of Open Seforim at once, in the original and in English.">
+<meta name="robots" content="noindex">
+<script>var osT=localStorage.getItem('os-theme');osT&&osT!='auto'&&document.documentElement.setAttribute('data-theme',osT)</script>
+<link rel="stylesheet" href="/assets/os.css">
+<link rel="stylesheet" href="search.css">
+<script src="/assets/os.js" defer></script>
+<script src="page.js" type="module"></script>
+</head><body class="os-landing">
+<main class="wrap os-ls">
+  <h1>Search the library</h1>
+  <form id="f" role="search" action="./">
+    <input id="q" name="q" type="search" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+           aria-label="Words to find in all the works" placeholder="A word, a name or a phrase">
+    <button type="submit">Search</button>
+  </form>
+  <p class="os-ls-hint" id="hint">In all the works at once, in the original and in English. Points, accents and capitals do not matter. Try
+    <a href="?q=living+water">living water</a>, <a href="?q=%D7%9E%D7%99%D7%9D+%D7%97%D7%99%D7%99%D7%9D" lang="he">מים חיים</a>, <a href="?q=Hai+Gaon">Hai Gaon</a>.</p>
+  <p class="os-ls-say" id="say" role="status" aria-live="polite"></p>
+  <div class="os-ls-works" id="works" hidden></div>
+  <div id="out"></div>
+  <noscript><p>The search needs JavaScript. The <a href="/">list of works</a> does not.</p></noscript>
+</main>
+</body></html>

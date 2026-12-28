@@ -1,0 +1,50 @@
+# Builds the index of the library search from the live works, and publishes https://openseforim.org/search/
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "37 5 * * *"
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: The passages of the works, from the live site
+        run: |
+          mkdir -p data
+          curl -sSf --retry 3 --compressed -o works.json https://openseforim.org/works.json
+          for w in $(jq -r '(.works? // .)[].slug' works.json); do
+            [ "$w" = defus ] && continue      # an index of scans, with no passages
+            curl -sSf --retry 3 --compressed -o "data/$w.json" "https://openseforim.org/$w/search.json"
+          done
+          ls data | wc -l
+      - name: Index
+        run: python scripts/build_index.py data works.json site/index | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Stop when works or passages are missing
+        run: |
+          python - <<'P'
+          import json
+          m = json.load(open("site/index/meta.json", encoding="utf-8"))
+          assert len(m["works"]) >= 33 and m["n"] > 170000, (len(m["works"]), m["n"])
+          P
+          du -sm site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4

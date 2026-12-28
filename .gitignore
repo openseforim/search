@@ -1,0 +1,11 @@
+site/index/
+site/_test/
+site/blank.html
+data/
+works.json
+results.*
+test/truth.json
+preview/
+node_modules/
+package*.json
+__pycache__/

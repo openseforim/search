@@ -1,0 +1,173 @@
+{
+ "note": "Right passages = rx matches the norm()ed English or source text. Written without reading the search code or earlier query sets.",
+ "queries": [
+  {
+   "id": "c01",
+   "kind": "half-remembered quotation",
+   "lang": "en",
+   "q": "teach me the whole Torah while I stand on one foot",
+   "rx": "\\b(proselyte|convert|hillel|gentile)\\b.{0,250}\\bone foot\\b|\\bone foot\\b.{0,250}\\b(proselyte|hillel|gentile)\\b|\\b(גר|גרים|גיורא|הלל|נכרי)\\b.{0,200}רגל אחת|רגל אחת.{0,200}\\bהלל\\b|\\bhillel\\b.{0,200}what(ever)? is hateful|what(ever)? is hateful.{0,200}\\bhillel\\b|הלל.{0,200}דעלך סני|דעלך סני.{0,200}הלל"
+  },
+  {
+   "id": "c02",
+   "kind": "name",
+   "lang": "en",
+   "q": "Saadia Gaon",
+   "rx": "\\b(rav|rabbi|rabbenu|rabbeinu|r\\.) saa?d(i|y)ah?\\b|\\bsaa?d(i|y)ah? (gaon|al ?fayy?umi)|\\bseadiah? gaon|\\brasag\\b|\\b[ושהכלבמד]{0,3}(רב|רבנו|רבינו|ר) סעדי(ה|א)( ה?גאון| הפיומי)?\\b|סעדי(ה|א) (ה?גאון|הפיומי)|\\bרסג\\b|\\bורסג\\b"
+  },
+  {
+   "id": "c03",
+   "kind": "place, old English spelling",
+   "lang": "en",
+   "q": "Leghorn",
+   "rx": "\\b(livorno|leghorn)\\b|\\b[ושהכלבמד]{0,3}(ליוו?רנו|ליבורנו|ליוו?רנה|ליוו?רנא|ליוורנאו|ליגורנו|ליגורנא|ליוורנ)\\b"
+  },
+  {
+   "id": "c04",
+   "kind": "subject",
+   "lang": "en",
+   "q": "quarantine for travellers",
+   "rx": "\\bquarantine|\\blazar[ea]tt?o|\\b[ושהכלבמד]{0,3}(לאז|לז)[א]?[רי][א]?(ר)?[י]{0,2}(ט|טו|טה|יטו)\\b|קוואר?אנט|קראנט"
+  },
+  {
+   "id": "c05",
+   "kind": "person and subject",
+   "lang": "en",
+   "q": "Anan, founder of the Karaites",
+   "rx": "\\b(anan)\\b.{0,250}\\bkara[i]t|\\bkara[i]t\\w*\\b.{0,250}\\banan\\b|\\banan ben david\\b|\\bענן\\b.{0,250}קרא(ים|ות|י)\\b|קרא(ים|ות)\\b.{0,250}\\b[ושהלמד]?ענן\\b|\\bענן (הנשיא|בן דוד|הקראי)"
+  },
+  {
+   "id": "c06",
+   "kind": "name, variable spelling",
+   "lang": "en",
+   "q": "Shabbetai Tzvi",
+   "rx": "\\bsh?abb?[aei]th?[ae]i (tzvi|zvi|zevi|sevi|tsvi)\\b|\\bsabbatai (zvi|zevi|sevi)\\b|\\bsabbatian|\\bshabbatean|\\bsabbatean|שבתי צבי|שבתי (ה)?משיח|\\b[ושהכלבמד]{0,3}שבתא(ים|ות)\\b"
+  },
+  {
+   "id": "c07",
+   "kind": "everyday subject",
+   "lang": "en",
+   "q": "drinking coffee",
+   "rx": "\\bcoffee|\\b[ושהכלבמד]{0,3}(קאווה|קאוה|קהוה|קאפה|קהווה)\\b"
+  },
+  {
+   "id": "c08",
+   "kind": "story",
+   "lang": "en",
+   "q": "Rabban Yohanan ben Zakkai meets Vespasian",
+   "rx": "\\bzak+ai\\b.{0,400}\\bvespas|\\bvespas\\w*\\b.{0,400}\\bzak+ai\\b|זכאי\\b.{0,400}[אע]ס?פס(י)?(א)?נ|[אע]ספסי(א)?נ\\w*.{0,400}זכאי\\b"
+  },
+  {
+   "id": "c09",
+   "kind": "question in plain words",
+   "lang": "en",
+   "q": "when were Jews first allowed to write down the Oral Law?",
+   "rx": "\\b(writing down|written down|committ\\w+ (it |them )?to writing|prohibition (of|against) writing|forbidden to write)\\b.{0,120}\\b(oral|mishnah|halakh|talmud|aggad)|\\b(oral (torah|law|teachings?)|mishnah|halakhot|talmud)\\b.{0,120}\\b(written down|writing down|committed to writing|put into writing|not to be written|forbidden to write)|כתיבת (ה?תורה שבעל ?פה|תושבעפ|ה?משנה|ה?תלמוד|ה?הלכות)|איסור (ה)?כתיבה|איסור (ה)?כתיבת|דברים שבעל ?פה אי אתה רשאי|דברים שבעפ אי אתה"
+  },
+  {
+   "id": "c10",
+   "kind": "animal",
+   "lang": "en",
+   "q": "elephant",
+   "rx": "\\belephants?\\b|\\belefant(en)?\\b|\\b[וה]{0,2}פילים\\b|\\bשן (ה)?פיל\\b"
+  },
+  {
+   "id": "c11",
+   "kind": "name",
+   "lang": "he",
+   "q": "רבנו תם",
+   "rx": "\\brabb?(e|ei)n+u (jacob )?tam\\b|\\br\\. (jacob )?tam\\b|\\b[ושהכלבמד]{0,3}(רבנו|רבינו) (יעקב )?תם\\b|\\b[ולמדשה]?ר (יעקב )?תם\\b"
+  },
+  {
+   "id": "c12",
+   "kind": "concept",
+   "lang": "he",
+   "q": "גזרה שוה",
+   "rx": "\\bg(e)?zerah? shavah?\\b|verbal analogy|\\b[ושהכלבמד]{0,3}ג(ז|זי)רה שו(ו)?ה\\b|\\b[ושהכלבמד]{0,3}גזש\\b|\\b[ו]?[במ]גש\\b|\\b[ושהכלבמד]{0,3}גז(י)?רות שוות\\b"
+  },
+  {
+   "id": "c13",
+   "kind": "expression",
+   "lang": "he",
+   "q": "תיקון העולם",
+   "rx": "\\bti(k|q)+un (ha ?)?olam\\b|(repair|mending|betterment|improvement|good order|right ordering) of the world|\\b[ושהכלבמד]{0,3}תי?קון (ה)?עולם\\b|\\b[ושהכלבמד]{0,3}תקנת (ה)?עולם\\b"
+  },
+  {
+   "id": "c14",
+   "kind": "verse fragment",
+   "lang": "he",
+   "q": "על נהרות בבל",
+   "rx": "על נהרות בבל|(by|beside|on) the rivers of babylon,? there we sat"
+  },
+  {
+   "id": "c15",
+   "kind": "pointed expression",
+   "lang": "he",
+   "q": "לָשׁוֹן הָרָע",
+   "rx": "\\b[ושהכלבמד]{0,3}לשון ה?רע\\b|\\blashon ha ?ra\\b|\\bevil (speech|tongue)\\b|לישנא בישא|לישנא תליתאי|third tongue"
+  },
+  {
+   "id": "c16",
+   "kind": "abbreviation",
+   "lang": "he",
+   "q": "הראב״ד",
+   "rx": "\\b[ושהכלבמד]{0,3}ראבד\\b|\\bra(a)?v?a?bad\\b|\\brabad\\b|\\br\\. abraham ben david\\b|רבי אברהם בן דוד"
+  },
+  {
+   "id": "c17",
+   "kind": "concept",
+   "lang": "he",
+   "q": "עשרת השבטים",
+   "rx": "\\bten (lost )?tribes\\b|\\b[ושהכלבמד]{0,3}עשרת (ה)?(שבטים|שבטי)\\b|\\b[ושהכלבמד]{0,3}(י) השבטים\\b"
+  },
+  {
+   "id": "c18",
+   "kind": "name",
+   "lang": "he",
+   "q": "רבי יהודה הלוי",
+   "rx": "\\b(judah|yehudah?) (ha ?)?levi\\b|יהודה (הלוי|ה לוי)\\b|\\b[ושהכלבמד]{0,3}ריהל\\b"
+  },
+  {
+   "id": "c19",
+   "kind": "concept",
+   "lang": "he",
+   "q": "קידוש השם",
+   "rx": "sanctif(y|ied|ying|ication)( of)?( the)?( divine| holy)? name\\b|sanctification of god|\\bkidd?ush ha ?shem\\b|(?<!justin )\\bmartyr|לקדש את (ה)?שם\\b|\\bוקדש את השם\\b|\\b[ושהכלבמד]{0,3}(קידוש|קדוש) השם\\b|על קדוש(ת)? השם"
+  },
+  {
+   "id": "c20",
+   "kind": "legal maxim",
+   "lang": "arc",
+   "q": "דינא דמלכותא דינא",
+   "rx": "דינא דמלכותא|law of the (kingdom|land|government|state) is (the )?(binding )?law|\\bdina de ?malkh?uta"
+  },
+  {
+   "id": "c21",
+   "kind": "saying",
+   "lang": "arc",
+   "q": "מאי דעלך סני לחברך לא תעביד",
+   "rx": "דעלך (הוא )?סני|מה (ש|ד)?שנוא (לך|עליך)|what(ever)? is hateful|דסני (לך|עלך)"
+  },
+  {
+   "id": "c22",
+   "kind": "German subject",
+   "lang": "de",
+   "q": "Würfelspiel",
+   "rx": "wurfelspiel|\\bwurfel(n|s)?\\b|κυβε(ια|υτ)|\\bdice (play\\w*|games?)\\b|\\bplay\\w*( with)? (the )?dice\\b|\\bdicing\\b|game and the dice|kuvya|\\b[ושהכלבמד]{0,3}(קוביא|קובייא|קוביה|קוביוסטוס|קוביוסטוסין)\\b"
+  },
+  {
+   "id": "c23",
+   "kind": "German phrase",
+   "lang": "de",
+   "q": "falsche Münze",
+   "rx": "falsche[rns]? (munze|geld)|falschmunz|gefalschte[rns]? (munze|geld)|counterfeit\\w* (coins?|money)|(forged|false) (coins?|coinage|money)|παραχαραγμα|παραχαρακτ|מטבע (מזויף|מזוייף|רעה|פסולה)"
+  },
+  {
+   "id": "c24",
+   "kind": "no answer",
+   "lang": "none",
+   "q": "Dead Sea Scrolls from Qumran",
+   "rx": "\\bqumran\\b|dead sea scrolls?|מגילות (ים המלח|מדבר יהודה)|קומראן"
+  }
+ ]
+}
