@@ -1,5 +1,6 @@
 // The page of the library search: the form, the works found, the passages. The search itself is in library.js.
-import { openLibrary, found } from './library.js';
+import { openLibrary } from './library.js';
+import { excerpt, toFind } from './show.js';
 const $ = id => document.getElementById(id), form = $('f'), box = $('q'), say = $('say'), works = $('works'), out = $('out'), hint = $('hint');
 const el = (t, a = {}, ...c) => { const e = document.createElement(t); for (const k in a) e.setAttribute(k, a[k]); e.append(...c); return e; };
 const ital = s => { const f = document.createDocumentFragment(); s.split('*').forEach((x, i) => f.append(i % 2 ? el('i', {}, x) : x)); return f; };
@@ -9,44 +10,7 @@ const FIRST = 3, MORE = 20, WORKS = 6;   // passages of a work at first and afte
 let lib = null, run = 0;
 const open = () => (lib = lib || openLibrary('index/').catch(e => { lib = null; throw e; }));
 
-// the words around the best place: the part with the most of the words, as near to each other as can be; all places in it marked
-// share: where the best place of the other language is; a text without the words is shown from about the same part
-function excerpt(text, w, share = 0, max = 190) {
-  const m = found(text, w);
-  let a = 0, b = Math.min(text.length, max), h = m[0];
-  if (m.length) {
-    let top = -1;
-    m.forEach((x, i) => {
-      const seen = new Set();
-      let end = x[1];
-      for (let k = i; k < m.length && m[k][1] - x[0] < max - 60; k++) if (!seen.has(m[k][2])) { seen.add(m[k][2]); end = m[k][1]; }
-      const s = seen.size * 1000 - (end - x[0]);
-      if (s > top) { top = s; h = x; }
-    });
-    a = Math.max(0, h[0] - 60);
-    if (a) { const s = text.indexOf(' ', a); if (s > 0 && s < h[0]) a = s + 1; }
-    b = Math.min(text.length, Math.max(a + max, h[1]));
-  } else if (share && text.length > max * 1.5) {
-    a = Math.max(0, Math.min(text.length - max, Math.round(text.length * share) - 60));
-    if (a) { const s = text.indexOf(' ', a); if (s > 0) a = s + 1; }
-    b = Math.min(text.length, a + max);
-  }
-  if (b < text.length) { const s = text.lastIndexOf(' ', b); if (s > (h ? h[1] : a)) b = s; }
-  const f = document.createDocumentFragment();
-  let at = a;
-  if (a) f.append('… ');
-  for (const [x, y] of m) if (x >= at && y <= b) { f.append(text.slice(at, x), el('mark', {}, text.slice(x, y))); at = y; }
-  f.append(text.slice(at, b), b < text.length ? ' …' : '');
-  return { f, n: m.length, share: h ? h[0] / text.length : 0, hit: h ? text.slice(h[0], h[1]) : '' };
-}
 const RTL = /[\u0590-\u08ff]/;
-// the reader's page marks the words found in the passage (os.js, sShow): q = the best place, w = every word as it stands there
-const bare = s => s.normalize('NFD').replace(/\u05be/g, ' ').replace(/[\u0300-\u036f\u0591-\u05bd\u05bf-\u05c7]/g, '').toLowerCase();
-const mark = (r, hit, w) => { try {
-  const all = [r.src, r.en].flatMap(t => t ? found(t, w).map(([a, b]) => bare(t.slice(a, b)).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')) : []);
-  sessionStorage.setItem('os-find', JSON.stringify({ id: r.id, page: '/' + r.work.slug + '/' + r.page, q: bare(hit), w: [...new Set(all)].filter(Boolean) }));
-} catch (e) { /* no storage: the page opens at the passage without the mark */ } };
-
 function row(r, w, before = '') {
   let en = excerpt(r.en, w), src = excerpt(r.src, w);
   if (!en.n) en = excerpt(r.en, w, src.share);
@@ -55,7 +19,7 @@ function row(r, w, before = '') {
   if (r.en) t.append(el('span', { class: 'en' }, en.f));
   if (r.src) t.append(el('span', { class: 'src', ...(RTL.test(r.src.slice(0, 200)) ? { dir: 'rtl', lang: 'he' } : {}) }, src.f));
   const a = el('a', { class: 'os-ls-hit', href: r.href }, el('span', { class: 'c' }, before + r.chapter), t);
-  a.addEventListener('click', () => { if (r.id && (src.hit || en.hit)) mark(r, src.n ? src.hit : en.hit, w); });
+  a.addEventListener('click', () => { if (r.id && (src.hit || en.hit)) try { sessionStorage.setItem('os-find', toFind(r, src.n ? src.hit : en.hit, w)); } catch (e) { /* no storage: the page opens at the passage without the mark */ } });
   return a;
 }
 

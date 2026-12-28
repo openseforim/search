@@ -3,11 +3,13 @@
 
    const lib = await openLibrary('/search/index/');
    const r = await lib.search('מים חיים', { work: 'weiss' });     r = { total, side, works: {slug: count}, list }
+   const r = await lib.search('מים חיים', { only: 'weiss' });     the search panel inside a work (os.js of the site): only the passages
+                                                                  of this work are looked at, so also its rare words get the wider steps
    const rows = await lib.read(r.list.slice(0, 20));              the texts of the passages that are shown
 
    The order of the hits: the words side by side as typed; side by side in another form; all the words as typed; in another
-   form (a prefix, a plural); in another spelling (full or short); a word that only begins with the last word typed; a name in
-   another English spelling (Shrira, Sherira). When few passages have all the words, r.some lists others that have the rarer of them. */
+   form (a prefix, a plural); in another spelling (full or short); a word that only begins with the last word typed, or, in Hebrew,
+   is a word of two letters with a prefix (הלב); a name in another English spelling (Shrira, Sherira). When few passages have all the words, r.some lists others that have the rarer of them. */
 export async function openLibrary(base, get = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status + ' ' + u); return r.json(); })) {
   const cache = new Map();
   const load = u => { if (!cache.has(u)) { const p = get(base + u); cache.set(u, p); p.catch(() => cache.delete(u)); } return cache.get(u); };
@@ -17,9 +19,9 @@ export async function openLibrary(base, get = u => fetch(u).then(r => { if (!r.o
   const at = (list, k) => { let a = 0, b = list.length; while (a < b) { const m = (a + b) >> 1; if (list[m] <= k) a = m + 1; else b = m; } return a - 1; };
 
   const sum = v => { let n = 0; return v.map(x => (n += x)); };
-  async function posting(key) {
+  async function allOf(key) {
     const i = at(meta.w, key), v = i < 0 ? null : (await file('w', i))[key];
-    return v ? sum(v) : key[0] === '~' ? posting(key.slice(1)) : [];
+    return v ? sum(v) : key[0] === '~' ? allOf(key.slice(1)) : [];
   }
   // {passage: places of the word in it}
   async function places(key) {
@@ -33,8 +35,9 @@ export async function openLibrary(base, get = u => fetch(u).then(r => { if (!r.o
     }
     return new Map();
   }
-  // the words that begin with w (the last word, perhaps not finished): the lists of at most two word files
-  async function beginning(w) {
+  // the words that begin with w (the last word, perhaps not finished): the lists of at most two word files; in Hebrew also after a prefix (גביר: הגבירים)
+  const begins = async w => (isHe(w) ? (await Promise.all([w, '~' + w].map(from))).flat() : from(w));
+  async function from(w) {
     const out = new Set(), i = Math.max(0, at(meta.w, w));
     for (const f of [i, i + 1]) {
       if (f >= meta.w.length || (f > i && !meta.w[f].startsWith(w))) break;
@@ -71,8 +74,12 @@ export async function openLibrary(base, get = u => fetch(u).then(r => { if (!r.o
   }
   const words = q => norm(q).match(/[\p{L}\p{N}]+/gu) || [];
 
-  async function search(q, { work = '' } = {}) {
-    const w = words(q).map(fin);
+  async function search(q, { work = '', only = '' } = {}) {
+    const w = words(q).map(fin), o = meta.works.findIndex(x => x.slug === only);
+    if (only && o < 0) throw new Error('not in the index: ' + only);
+    const start = only ? meta.works[o].first : 0, end = only && meta.works[o + 1] ? meta.works[o + 1].first : meta.n, N = end - start;
+    const clip = l => (only ? l.filter(n => n >= start && n < end) : l), posting = async k => clip(await allOf(k)), beginning = async x => clip([...new Set(await begins(x))].sort((a, b) => a - b));
+    const before = cache.size;
     if (!w.length) return { total: 0, side: 0, works: {}, list: [], some: [], words: [], also: [] };
     const form = w.map(x => '~' + (isHe(x) ? x : stem(x)));
     const spell = w.map((x, i) => { const s = skeleton(x); return isHe(x) && s.length > 2 ? '=' + s : form[i]; });
@@ -80,7 +87,7 @@ export async function openLibrary(base, get = u => fetch(u).then(r => { if (!r.o
     add(both(await Promise.all(w.map(posting))), 2);
     const forms = await Promise.all(form.map(posting));
     add(both(forms), 3);
-    const last = w[w.length - 1], begun = last.length > 2 ? await beginning(last) : [];
+    const last = w[w.length - 1], begun = last.length > (only && isHe(last) ? 1 : 2) ? await beginning(last) : [];
     // a word with few passages: also the names that sound the same
     const also = await Promise.all(w.map((x, i) => {
       const pair = PAIRS.filter(p => p.includes(x)).flat().filter(y => y !== x);
@@ -94,8 +101,9 @@ export async function openLibrary(base, get = u => fetch(u).then(r => { if (!r.o
     }));
     if (w.some(isHe)) add(both(await Promise.all(spell.map(posting))), 4);
     add(w.length > 1 ? both([begun, ...forms.slice(0, -1)]) : begun, 5);
+    if (w.some(x => isHe(x) && x.length === 2)) add(both(await Promise.all(w.map(async (x, i) => (isHe(x) && x.length === 2 ? [...new Set([...forms[i], ...await posting('-' + x)])] : forms[i])))), 5);
     if (also.some(a => a.length)) add(both(wide), 6);
-    let all = [...rank.keys()];
+    let all = [...rank.keys()], sure = true;               // sure: the number of the phrases (side) is complete
     if (w.length > 1) {
       const side = await sideBySide(all, form);
       side.forEach(n => rank.set(n, rank.get(n) === 2 ? 0 : 1));
@@ -104,7 +112,9 @@ export async function openLibrary(base, get = u => fetch(u).then(r => { if (!r.o
         if (rest.length) (await inOrder(rest, w.map((x, i) => [form[i], ...also[i].map(y => '~' + stem(y))]))).forEach(n => rank.set(n, 1));
       }
       if (w.some(isHe) && spell.join() !== form.join()) {   // a phrase in the other spelling (גזירה שוה, גזרה שוה)
-        (await spelled(all.filter(n => rank.get(n) > 1), w)).forEach(n => rank.set(n, 1));
+        const rest = all.filter(n => rank.get(n) > 1).sort((a, b) => rank.get(a) - rank.get(b) || a - b), look = !only ? rest : all.length - rest.length < 10 ? rest.slice(0, few(rest, 3, 24)) : [];
+        sure = look.length === rest.length && rest.length <= 24;
+        (await spelled(look, w)).forEach(n => rank.set(n, 1));
       }
     }
     const counts = {};
@@ -114,11 +124,11 @@ export async function openLibrary(base, get = u => fetch(u).then(r => { if (!r.o
     // some of the words: only when few passages have them all; a rare word counts more, and at least half of the weight must be there
     let some = [];
     if (w.length > 1 && rank.size < 10) {
-      const weight = wide.map((l, i) => (l.length > meta.n * 0.03 ? 0 : Math.log(meta.n / (l.length + 0.5)))), whole = weight.reduce((a, b) => a + b, 0), score = new Map();
+      const weight = wide.map((l, i) => (l.length > N * 0.03 ? 0 : Math.log(N / (l.length + 0.5)))), whole = weight.reduce((a, b) => a + b, 0), score = new Map();
       wide.forEach((l, i) => { if (weight[i]) l.forEach(n => score.set(n, (score.get(n) || 0) + weight[i])); });
       some = [...score].filter(([n, s]) => !rank.has(n) && s >= whole / 2 && (!work || workOf(n).slug === work)).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 300).map(x => x[0]);
     }
-    return { some, also, total: all.length, side: all.filter(n => rank.get(n) < 2).length, works: counts, list: all, rank, words: w, marks: (m => (m.length ? m : w))(w.concat(...also).filter(x => !common.has(x))) };
+    return { some, also, sure, files: cache.size - before, total: all.length, side: all.filter(n => rank.get(n) < 2).length, works: counts, list: all, rank, words: w, marks: (m => (m.length ? m : w))(w.concat(...also).filter(x => !common.has(x))) };
   }
   // side by side in the other spelling: the texts of the first passages say it (few files; most phrases need none)
   async function spelled(list, w) {
@@ -136,11 +146,18 @@ export async function openLibrary(base, get = u => fetch(u).then(r => { if (!r.o
   const unit = async n => { const i = at(meta.t, n); return (await file('t', i))[n - meta.t[i]]; };
   const firsts = meta.works.map(w => w.first);
   const workOf = n => meta.works[at(firsts, n)];
+  // how many of the first passages stand in at most so many text files: the passages of some works are long, and each file is about 28 KB
+  const few = (list, files, max = Infinity) => {
+    const seen = new Set();
+    let i = 0;
+    while (i < list.length && i < max && (seen.has(at(meta.t, list[i])) || seen.size < files)) seen.add(at(meta.t, list[i++]));
+    return i;
+  };
   const read = list => Promise.all(list.map(async n => {
     const u = await unit(n), w = workOf(n), p = meta.pages[u[0]];
     return { n, work: w, page: p[0], chapter: p[1], id: u[1], href: '/' + w.slug + '/' + p[0] + (u[1] ? '#' + u[1] : ''), en: u[2], src: u[3] };
   }));
-  return { meta, search, read };
+  return { meta, search, read, few };
 }
 
 // ---- the rules for the words: the same as in build_index.py
@@ -159,7 +176,7 @@ const PAIRS = `rambam maimonides|ramban nahmanides|ralbag gersonides|rif alfasi|
 yaakov yaacov yakov jacob|avraham avrohom abraham|shlomo shelomo solomon|shmuel samuel|eliyahu eliahu elijah|yishmael ishmael|yeshaya yeshayahu isaiah|yirmiyahu jeremiah|yechezkel yehezkel ezekiel
 natan nathan|binyamin benjamin|elazar eleazar|reuven reuben|shimon simeon simon|menashe manasseh|efraim ephraim|pinchas pinhas phinehas|yonatan jonathan|chaim haim hayyim|dovid david|aharon aaron|miriam mary
 halevi levi|hakohen kohen|hacohen kohen cohen|hanasi nasi|hagadol gadol|tzfat tsfat zfat safed|yerushalayim jerusalem|teverya tveria tiberias|chevron hevron hebron|yafo jaffa|bavel babylonia babylon
-shabtai shabsai shabtay shabbatai shabbetai sabbatai|tzvi zvi tsvi zevi tzevi tsevi sevi|leghorn livorno|akiva aqiva akiba|yochanan yohanan johanan|yannai jannai|vilna vilnius|krakow cracow
+shabtai shabsai shabtay shabbatai shabbetai sabbatai|tzvi zvi tsvi zevi tzevi tsevi sevi|leghorn livorno|akiva aqiva akiba|gamliel gamaliel|yochanan yohanan johanan|yannai jannai|vilna vilnius|krakow cracow
 shas talmud|gemara gemarah talmud|chumash pentateuch|chazal sages|beis beit bet|shabbos shabbat sabbath|sukkos sukkot|shavuos shavuot`.split(/[|\n]/).map(x => x.trim().split(' '));
 const SOUND = [[/(.)\1+/g, '$1'], [/sch|sh/g, 'S'], [/tch/g, 'C'], [/tz|ts|cz/g, 'z'], [/ph/g, 'f'], [/ch|kh/g, 'h'], [/ck|q|c/g, 'k'], [/w/g, 'v'], [/th/g, 't'], [/j/g, 'y'], [/[aeiouy]+/g, ''], [/(?<=.)h$/, '']];
 export const sound = w => SOUND.reduce((x, [a, b]) => x.replace(a, b), w);
@@ -175,11 +192,12 @@ export const bare = w => {
   for (const x of out.slice()) for (const a of ['אד', 'ד', 'א']) if (x.startsWith(a) && x.length - a.length >= 4) out.push(x.slice(a.length));
   return out;
 };
+const short = w => { let s = w; for (let i = 0; i < 3; i++) if (s.length > 2 && 'ושהכלבמ'.includes(s[0])) s = s.slice(1); return s; };
 /* The places [from, to, which word] in a text of the words that were found, for the marks on the page. */
 export function found(text, w) {
   const he = x => x >= 'א' && x < '\u05eb', out = [];
   const same = (x, q, last) => he(q) !== he(x) ? false : he(q)
-    ? bare(x).some(y => y === q || (skeleton(q).length > 2 && skeleton(y) === skeleton(q))) || (last && x.startsWith(q))
+    ? bare(x).concat(q.length === 2 ? short(x) : []).some(y => y === q || (skeleton(q).length > 2 && skeleton(y) === skeleton(q)) || (last && y.startsWith(q)))
     : stem(x) === stem(q) || (last && q.length > 2 && x.startsWith(q));
   for (const m of text.matchAll(/[\p{L}\p{N}\p{Mn}"'’‘ʼʾʿ׳״]+/gu)) {
     const x = fin(norm(m[0]).trim());

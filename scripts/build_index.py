@@ -14,6 +14,7 @@ Keys of a word (norm(): no points, dots, capitals, quotation marks or apostrophe
     word     as it is
     ~word    Hebrew: without its prefixes (up to three of ושהכלבמ; Aramaic ד and א before four letters or more); English: its stem.
              A list that is the same as that of the word itself is left out; the search then takes that one
+    -word    Hebrew: a word of two letters without its prefixes (לב in הלב, שבלב). Apart from ~, because much of it is chance (כלב)
     =word    Hebrew: full and short spelling as one: no ו and י inside the word (the first and the last letter stay)
 library.js has the same rules: change both, and run test/run.mjs."""
 import collections, gzip, json, pathlib, re, shutil, sys, time, unicodedata
@@ -47,6 +48,15 @@ def bare(w):
     return out
 
 
+def short(w):
+    """The two letters that are left when the prefixes are taken off, or nothing."""
+    s = w
+    for _ in range(3):
+        if len(s) > 2 and s[0] in PRE:
+            s = s[1:]
+    return s if len(s) == 2 < len(w) else ""
+
+
 def skeleton(w):
     return w[0] + re.sub("[וי]", "", w[1:-1]) + w[-1] if len(w) > 2 else w
 
@@ -77,7 +87,7 @@ def keys(w):
         if "\u05d0" <= w[0] <= "\u05ea":
             w1 = w.translate(FINAL)
             b = bare(w1)
-            MEMO[w] = tuple({w1} | {"~" + x for x in b} | {"=" + s for s in map(skeleton, b) if len(s) > 2})
+            MEMO[w] = tuple({w1} | {"~" + x for x in b} | {"=" + s for s in map(skeleton, b) if len(s) > 2} | ({"-" + short(w1)} if short(w1) else set()))
         else:
             MEMO[w] = (w, "~" + stem(w))
     return MEMO[w]
