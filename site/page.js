@@ -40,8 +40,12 @@ function excerpt(text, w, share = 0, max = 190) {
   return { f, n: m.length, share: h ? h[0] / text.length : 0, hit: h ? text.slice(h[0], h[1]) : '' };
 }
 const RTL = /[\u0590-\u08ff]/;
-// the reader's page marks the word found in the passage (os.js, sShow)
-const mark = (r, hit) => { try { sessionStorage.setItem('os-find', JSON.stringify({ id: r.id, page: '/' + r.work.slug + '/' + r.page, q: hit.normalize('NFD').replace(/\u05be/g, ' ').replace(/[\u0300-\u036f\u0591-\u05bd\u05bf-\u05c7]/g, '').toLowerCase() })); } catch (e) { /* no storage: the page opens at the passage without the mark */ } };
+// the reader's page marks the words found in the passage (os.js, sShow): q = the best place, w = every word as it stands there
+const bare = s => s.normalize('NFD').replace(/\u05be/g, ' ').replace(/[\u0300-\u036f\u0591-\u05bd\u05bf-\u05c7]/g, '').toLowerCase();
+const mark = (r, hit, w) => { try {
+  const all = [r.src, r.en].flatMap(t => t ? found(t, w).map(([a, b]) => bare(t.slice(a, b)).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')) : []);
+  sessionStorage.setItem('os-find', JSON.stringify({ id: r.id, page: '/' + r.work.slug + '/' + r.page, q: bare(hit), w: [...new Set(all)].filter(Boolean) }));
+} catch (e) { /* no storage: the page opens at the passage without the mark */ } };
 
 function row(r, w, before = '') {
   let en = excerpt(r.en, w), src = excerpt(r.src, w);
@@ -51,7 +55,7 @@ function row(r, w, before = '') {
   if (r.en) t.append(el('span', { class: 'en' }, en.f));
   if (r.src) t.append(el('span', { class: 'src', ...(RTL.test(r.src.slice(0, 200)) ? { dir: 'rtl', lang: 'he' } : {}) }, src.f));
   const a = el('a', { class: 'os-ls-hit', href: r.href }, el('span', { class: 'c' }, before + r.chapter), t);
-  a.addEventListener('click', () => { if (r.id && (src.hit || en.hit)) mark(r, src.n ? src.hit : en.hit); });
+  a.addEventListener('click', () => { if (r.id && (src.hit || en.hit)) mark(r, src.n ? src.hit : en.hit, w); });
   return a;
 }
 
