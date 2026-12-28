@@ -5,7 +5,7 @@ const el = (t, a = {}, ...c) => { const e = document.createElement(t); for (cons
 const ital = s => { const f = document.createDocumentFragment(); s.split('*').forEach((x, i) => f.append(i % 2 ? el('i', {}, x) : x)); return f; };
 const plain = s => s.replace(/\*/g, '');
 const num = n => n.toLocaleString('en-US'), places = n => num(n) + (n === 1 ? ' passage' : ' passages');
-const FIRST = 3, MORE = 20;
+const FIRST = 3, MORE = 20, WORKS = 6;   // passages of a work at first and after a click; works at a time
 let lib = null, run = 0;
 const open = () => (lib = lib || openLibrary('index/').catch(e => { lib = null; throw e; }));
 
@@ -70,10 +70,8 @@ async function show(push) {
     const best = {};
     r.list.forEach(n => { const s = L.meta.works.findLast(w => w.first <= n).slug; if (!(s in best)) best[s] = { rank: r.rank.get(n), list: [] }; best[s].list.push(n); });
     const order = Object.keys(best).sort((a, b) => best[a].rank - best[b].rank || r.works[b] - r.works[a]);
-    const pieces = [];
-    for (const s of order) pieces.push([s, best[s].list, await L.read(best[s].list.slice(0, work ? MORE : FIRST))]);
-    if (me !== run) return;
     clearTimeout(slow);
+    const pieces = some => Promise.all(some.map(async s => [s, best[s].list, await L.read(best[s].list.slice(0, work ? MORE : FIRST))]));
     say.textContent = !all ? (r.some.length ? 'No passage has all the words.' : 'Nothing found. Try one word, or another spelling.')
       : places(all) + ' in ' + Object.keys(r.works).length + (Object.keys(r.works).length === 1 ? ' work' : ' works')
         + (r.words.length > 1 && r.side ? '; ' + num(r.side) + ' with the words side by side' + (work ? ' in this work' : '') : '') + '.';
@@ -85,7 +83,8 @@ async function show(push) {
         return b;
       }));
     works.hidden = Object.keys(r.works).length < 2;
-    out.replaceChildren(...pieces.map(([s, list, rows]) => {
+    out.replaceChildren();
+    const section = ([s, list, rows]) => {
       const sec = el('section', {}, el('h2', {}, ital(bySlug[s].title), el('span', { class: 'n' }, places(list.length))), ...rows.map(x => row(x, r.marks)));
       let at = rows.length;
       if (at < list.length) {
@@ -101,7 +100,23 @@ async function show(push) {
         sec.append(b);
       }
       return sec;
-    }));
+    };
+    const first = await pieces(order.slice(0, WORKS));
+    if (me !== run) return;
+    out.append(...first.map(section));
+    if (order.length > WORKS) {
+      let at = WORKS;
+      const b = el('button', { type: 'button', class: 'more' }), label = () => { const n = order.length - at; b.textContent = 'Show ' + Math.min(WORKS, n) + ' more of ' + n + (n === 1 ? ' other work' : ' other works'); };
+      label();
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        const next = (await pieces(order.slice(at, at + WORKS))).map(section);
+        if (me !== run) return;
+        at += WORKS; b.before(...next); next[0].querySelector('a').focus(); b.disabled = false;
+        if (at >= order.length) b.remove(); else label();
+      });
+      out.append(b);
+    }
     if (r.some.length) {   // passages with only some of the words: few, and clearly apart
       const sec = el('section', {}, el('h2', {}, all ? 'With some of the words' : 'Passages with some of the words'));
       out.append(sec);
